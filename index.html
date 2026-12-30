@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CS2 Funny Moments — Clip Editor</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1020;--panel:#171e32;--panel2:#101729;--line:#303c5b;--ink:#f4f6ff;--muted:#aab5ce;--accent:#8b78ff;--good:#18a58b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0,#202955 0,transparent 35%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:24px 16px 56px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}h1{font-size:clamp(24px,4vw,36px);margin:0;letter-spacing:-.8px}h2{font-size:17px;margin:0 0 14px}.muted,.hint{color:var(--muted)}.hint{font-size:12px;margin:6px 0 12px}
+.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(310px,.95fr);gap:18px}.panel{background:linear-gradient(180deg,var(--panel),#121a2c);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.wide{grid-column:1/-1}
+.preview{display:flex;justify-content:center;background:#080c16;border:1px solid var(--line);border-radius:12px;padding:12px}canvas#preview{width:min(100%,300px);height:auto;aspect-ratio:9/16;background:#fff;border-radius:5px}
+label{display:block;font-size:13px;color:#dce3f5;margin:12px 0}input,select,textarea{display:block;width:100%;margin-top:5px;padding:9px 10px;border-radius:9px;border:1px solid #3a486a;background:var(--panel2);color:var(--ink);font:inherit}input[type=file]{font-size:12px}input[type=range]{padding:0;accent-color:var(--accent)}input[type=checkbox]{display:inline;width:auto;margin:0 7px 0 0;vertical-align:middle;accent-color:var(--accent)}input[type=color]{height:39px;padding:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button{padding:11px 14px;border:1px solid var(--line);border-radius:9px;background:#273451;color:white;font-weight:700;cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.good{background:var(--good);border-color:var(--good)}button:disabled{opacity:.45;cursor:not-allowed}.status{min-height:22px;margin-top:12px;color:#bdc8df;font-size:13px}.progress{height:7px;background:#0a1020;border-radius:8px;overflow:hidden;margin:9px 0}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#53d6c6)}
+#downloads button{margin:4px 5px 4px 0}.section{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.tag{border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.wide{grid-column:auto}header{align-items:flex-start;flex-direction:column}.grid2{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>CS2 Funny Moments 🤣</h1><div class="muted">Multi-clip editor · crop · chroma key · vertical export</div></div><span class="tag">1080 × 1920 · 30 FPS</span></header>
+<div class="layout">
+<section class="panel">
+<h2>Preview</h2>
+<div class="preview"><canvas id="preview" width="360" height="640"></canvas></div>
+<div class="row" style="margin-top:12px"><button id="play">Play preview</button><button id="pause">Pause</button></div>
+<p class="hint">Preview is a live layout preview. Export renders at full 1080 × 1920 resolution.</p>
+</section>
+<section class="panel">
+<h2>Video clips</h2>
+<label>Choose one or multiple videos<input type="file" id="vf" accept="video/*" multiple></label>
+<label>Preview clip<select id="pick"></select></label>
+<div class="grid2">
+<label>Clip length<select id="len"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option><option value="0">Full video</option></select></label>
+<label>Start at (seconds)<input type="number" id="start" value="0" min="0" step=".1"></label>
+<label>Logo intro duration<input type="number" id="intro" value="2" min="0" max="10" step=".5"></label>
+<label>Video scale<input type="range" id="vs" min="30" max="100" value="92"></label>
+</div>
+<div class="hint">Each selected clip exports as its own file. The main video is paused during the logo intro.</div>
+</section>
+<section class="panel">
+<h2>Logo / overlay</h2>
+<label>Logo (image or video)<input type="file" id="lf" accept="image/*,video/*"></label>
+<div class="grid2">
+<label>Logo size<input type="range" id="size" min="10" max="100" value="35"></label>
+<label>Logo left / right<input type="range" id="lx" min="0" max="100" value="50"></label>
+<label>Logo up / down<input type="range" id="ly" min="0" max="100" value="50"></label>
+<label>Logo intro size<input type="range" id="introSize" min="10" max="80" value="38"></label>
+</div>
+<div class="section">
+<label><input type="checkbox" id="key" checked>Remove logo background (chroma key)</label>
+<div class="grid2">
+<label>Background colour<input type="color" id="color" value="#00ff00"></label>
+<label>Removal strength<input type="range" id="tol" min="5" max="220" value="85"></label>
+</div>
+<p class="hint">Choose the same colour as the logo video's screen (usually green). Turn this off for a logo with no solid background.</p>
+</div>
+</section>
+<section class="panel">
+<h2>Video background & crop</h2>
+<label>Background<select id="bg"><option value="blur">Blurred video</option><option value="color">Solid colour</option><option value="image">Image</option><option value="white">White</option></select></label>
+<div class="grid2">
+<label>Solid colour<input type="color" id="bgc" value="#5b2bd9"></label>
+<label>Background image<input type="file" id="bgf" accept="image/*"></label>
+<label>Crop left (%)<input type="range" id="cl" min="0" max="45" value="0"></label>
+<label>Crop right (%)<input type="range" id="cr" min="0" max="45" value="0"></label>
+<label>Crop top (%)<input type="range" id="ct" min="0" max="45" value="0"></label>
+<label>Crop bottom (%)<input type="range" id="cb" min="0" max="45" value="0"></label>
+</div>
+<p class="hint">The crop sliders trim each edge. The video is fitted into the vertical canvas without stretching.</p>
+</section>
+<section class="panel wide">
+<h2>Heading & captions</h2>
+<div class="grid2">
+<label>Top heading<input id="heading" type="text" value="CS2 FUNNY MOMENTS 🤣" maxlength="50"></label>
+<label>Heading colour<input type="color" id="hc" value="#171717"></label>
+<label>Text on video<textarea id="txt" rows="2" placeholder="Type your caption"></textarea></label>
+<label>Caption colour<input type="color" id="tc" value="#ffffff"></label>
+<label>Caption size<input type="range" id="ts" min="24" max="140" value="64"></label>
+<label>Caption up / down<input type="range" id="ty" min="0" max="100" value="15"></label>
+</div>
+<div class="row"><button id="export" class="primary">Export all clips</button></div>
+<div class="progress"><i id="bar"></i></div><div id="msg" class="status" role="status">Add a video to begin.</div>
+<div id="downloads"></div>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), W=1080,H=1920,FPS=30,PREVIEW_W=360,PREVIEW_H=640,AT_ONCE=2;
+const preview=$('preview'),pg=preview.getContext('2d');
+const previewVideo=document.createElement('video');previewVideo.playsInline=true;previewVideo.preload='auto';
+let files=[],logo=null,logoURL=null,logoIsVideo=false,bgImage=null,bgURL=null,previewURL=null,audioCtx=null,exporting=false;
+let logoCanvas=document.createElement('canvas'),logoCtx=logoCanvas.getContext('2d',{willReadFrequently:true});
+const say=t=>$('msg').textContent=t;
+function makeVideo(){const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';return v}
+function loadMedia(v,file){return new Promise((resolve,reject)=>{v.onloadedmetadata=()=>resolve();v.onerror=()=>reject(new Error('Could not decode '+file.name));v.src=URL.createObjectURL(file);v.load()})}
+function currentLogoSource(){return logoIsVideo?logo:logo}
+function keyLogo(ctx,source,x,y,w,h){
+ if(!source)return;
+ const sw=source.videoWidth||source.naturalWidth||source.width,sh=source.videoHeight||source.naturalHeight||source.height;if(!sw||!sh)return;
+ const maxW=w*(+$('size').value/100),maxH=h*.28,scale=Math.min(maxW/sw,maxH/sh),dw=sw*scale,dh=sh*scale,dx=x+(w-dw)*(+$('lx').value/100),dy=y+(h-dh)*(+$('ly').value/100);
+ drawKeyedRect(ctx,source,dx,dy,dw,dh);
+}
+function drawKeyedRect(ctx,source,dx,dy,dw,dh){
+ if(!$('key').checked){ctx.drawImage(source,dx,dy,dw,dh);return}
+ const tw=Math.max(1,Math.round(dw)),th=Math.max(1,Math.round(dh));logoCanvas.width=tw;logoCanvas.height=th;logoCtx.clearRect(0,0,tw,th);logoCtx.drawImage(source,0,0,tw,th);
+ const hex=$('color').value,n=parseInt(hex.slice(1),16),kr=n>>16,kg=(n>>8)&255,kb=n&255,tol=+$('tol').value,im=logoCtx.getImageData(0,0,tw,th),p=im.data;
+ for(let i=0;i<p.length;i+=4){const d=Math.hypot(p[i]-kr,p[i+1]-kg,p[i+2]-kb);if(d<tol)p[i+3]=0;else if(d<tol+30)p[i+3]=Math.round(p[i+3]*(d-tol)/30)}
+ logoCtx.putImageData(im,0,0);ctx.drawImage(logoCanvas,dx,dy,dw,dh);
+}
+function cover(ctx,source,sw,sh,w,h,blur=false){
+ const scale=Math.max(w/sw,h/sh),dw=sw*scale,dh=sh*scale;
+ if(blur){ctx.save();ctx.filter='blur(32px) brightness(.62)';ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);ctx.restore()}
+ else ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);
+}
+function drawFrame(ctx,w,h,v,showIntro=false){
+ const mode=$('bg').value;
+ ctx.save();ctx.fillStyle=mode==='color'&& !showIntro?$('bgc').value:'#fff';ctx.fillRect(0,0,w,h);
+ if(!showIntro&&mode==='image'&&bgImage)cover(ctx,bgImage,bgImage.naturalWidth,bgImage.naturalHeight,w,h);
+ if(!showIntro&&v&&v.videoWidth){
+  if(mode==='blur')cover(ctx,v,v.videoWidth,v.videoHeight,w,h,true);
+  const l=+$('cl').value/100,r=+$('cr').value/100,t=+$('ct').value/100,b=+$('cb').value/100;
+  const sw=v.videoWidth*Math.max(.05,1-l-r),sh=v.videoHeight*Math.max(.05,1-t-b);
+  const maxScale=Math.min(w/sw,h/sh)*(+$('vs').value/100),dw=sw*maxScale,dh=sh*maxScale;
+  ctx.drawImage(v,v.videoWidth*l,v.videoHeight*t,sw,sh,(w-dw)/2,(h-dh)/2,dw,dh);
+ }
+ // Heading on the white header strip.
+ ctx.fillStyle=$('hc').value;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=`900 ${Math.round(w*.045)}px Arial,sans-serif`;ctx.fillText($('heading').value||'CS2 FUNNY MOMENTS 🤣',w/2,h*.065,w*.92);
+ if(showIntro){if(logo&&(!logoIsVideo||logo.readyState>=2)){const introSource=logo;const sw=introSource.videoWidth||introSource.naturalWidth||introSource.width,sh=introSource.videoHeight||introSource.naturalHeight||introSource.height;if(sw&&sh){const scale=Math.min(w*(+$('introSize').value/100)/sw,h*.28/sh),dw=sw*scale,dh=sh*scale;drawKeyedRect(ctx,introSource,(w-dw)/2,(h-dh)/2,dw,dh)}}}
+ else if(logo&&(!logoIsVideo||logo.readyState>=2))keyLogo(ctx,logo,0,0,w,h);
+ if(!showIntro){
+  const lines=[];const size=+$('ts').value;ctx.font=`800 ${size*(w/W)}px system-ui,sans-serif`;
+  for(const part of $('txt').value.split('\n')){let line='';for(const word of part.split(' ')){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>w-60){lines.push(line);line=word}else line=next}lines.push(line)}
+  ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';ctx.lineWidth=size*(w/W)/6;ctx.strokeStyle='#000';ctx.fillStyle=$('tc').value;
+  const fontSize=size*(w/W),top=Math.max(0,h-lines.length*fontSize*1.2)*(+$('ty').value/100);
+  lines.forEach((line,i)=>{ctx.strokeText(line,w/2,top+i*fontSize*1.2,w-40);ctx.fillText(line,w/2,top+i*fontSize*1.2,w-40)});
+ }
+ ctx.restore();
+}
+function drawLogoAt(ctx,src,x,y,w,h){ctx.drawImage(src,x,y,w,h)}
+function drawPreview(){drawFrame(pg,PREVIEW_W,PREVIEW_H,previewVideo,false);requestAnimationFrame(drawPreview)}
+$('vf').onchange=async e=>{
+ files=[...e.target.files];$('pick').replaceChildren(...files.map((f,i)=>new Option(f.name,String(i))));
+ if(!files.length)return;
+ try{if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(files[0]);previewVideo.src=previewURL;await new Promise((res,rej)=>{previewVideo.onloadedmetadata=res;previewVideo.onerror=rej});$('start').max=previewVideo.duration;say(`${files.length} video(s) loaded.`)}catch{say('Could not open that video. Try MP4 or WebM.')}
+};
+$('pick').onchange=async()=>{const f=files[+$('pick').value];if(!f)return;try{if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(f);previewVideo.src=previewURL;await new Promise((res,rej)=>{previewVideo.onloadedmetadata=res;previewVideo.onerror=rej});$('start').max=previewVideo.duration;previewVideo.currentTime=Math.min(+$('start').value||0,previewVideo.duration)}catch{say('Could not preview this file.')}};
+$('start').onchange=()=>{if(previewVideo.readyState>=1)previewVideo.currentTime=Math.min(+$('start').value||0,previewVideo.duration)};
+$('lf').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;if(logoURL)URL.revokeObjectURL(logoURL);logoURL=URL.createObjectURL(f);logoIsVideo=f.type.startsWith('video/');
+ if(logoIsVideo){const v=makeVideo();v.muted=true;v.loop=true;v.src=logoURL;v.onloadeddata=()=>{logo=v;v.play().catch(()=>{});say('Logo video loaded. Chroma key is ready.')};v.onerror=()=>say('Could not open logo video. Try MP4 or WebM.')}
+ else{const img=new Image();img.onload=()=>{logo=img;say('Logo image loaded.')};img.onerror=()=>say('Could not open image. Try PNG.');img.src=logoURL}
+};
+$('bgf').onchange=e=>{const f=e.target.files[0];if(!f)return;if(bgURL)URL.revokeObjectURL(bgURL);bgURL=URL.createObjectURL(f);const img=new Image();img.onload=()=>{bgImage=img;$('bg').value='image'};img.src=bgURL};
+$('play').onclick=async()=>{if(!previewVideo.src)return say('Add a video first.');try{await previewVideo.play();if(logoIsVideo&&logo)await logo.play()}catch{say('Preview playback was blocked by the browser.')}};
+$('pause').onclick=()=>{previewVideo.pause();if(logoIsVideo&&logo)logo.pause()};
+function waitEvent(target,event){return new Promise((resolve,reject)=>{target.addEventListener(event,resolve,{once:true});target.addEventListener('error',()=>reject(new Error('Media error')),{once:true})})}
+async function exportClip(file,index){
+ const v=makeVideo();const url=URL.createObjectURL(file);v.src=url;await new Promise((resolve,reject)=>{v.onloadedmetadata=resolve;v.onerror=()=>reject(new Error('Video decode failed'));v.load()});
+ const from=Math.max(0,+$('start').value||0);if(from>=v.duration)throw new Error('Start time is past the end of '+file.name);
+ const clipLen=+$('len').value,end=clipLen?Math.min(v.duration,from+clipLen):v.duration,intro=Math.max(0,Math.min(10,+$('intro').value||0));
+ if(from>0){v.currentTime=from;await waitEvent(v,'seeked')}
+ const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
+ if(!audioCtx)audioCtx=new AudioContext();await audioCtx.resume();
+ const dest=audioCtx.createMediaStreamDestination();const source=audioCtx.createMediaElementSource(v);source.connect(dest);
+ const stream=new MediaStream([...canvas.captureStream(FPS).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ const mime=MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')?'video/mp4;codecs=avc1.42E01E,mp4a.40.2':(MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm');
+ const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:192000});
+ const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const stopped=new Promise(resolve=>rec.onstop=resolve);
+ let raf=0,done=false;
+ const renderLoop=(introMode)=>{drawFrame(ctx,W,H,v,introMode);if(!done)raf=requestAnimationFrame(()=>renderLoop(introMode))};
+ rec.start(250);
+ if(logoIsVideo&&logo){logo.currentTime=0;await logo.play().catch(()=>{})}
+ const introStart=performance.now();
+ await new Promise(resolve=>{
+  const tick=now=>{drawFrame(ctx,W,H,v,true);if(now-introStart<intro*1000)requestAnimationFrame(tick);else resolve()};
+  if(intro>0)requestAnimationFrame(tick);else resolve();
+ });
+ if(logoIsVideo&&logo)logo.pause();
+ if(from>0){v.currentTime=from;await waitEvent(v,'seeked')}
+ let resolveEnd;const ended=new Promise(resolve=>resolveEnd=resolve);
+ const onTime=()=>{if(v.currentTime>=end-.04||v.ended)resolveEnd()};v.addEventListener('timeupdate',onTime);
+ await v.play();
+ const loop=()=>{drawFrame(ctx,W,H,v,false);if(v.currentTime>=end-.04||v.ended){done=true;cancelAnimationFrame(raf);resolveEnd();}else raf=requestAnimationFrame(loop)};
+ loop();
+ await ended;v.pause();done=true;cancelAnimationFrame(raf);v.removeEventListener('timeupdate',onTime);
+ if(rec.state!=='inactive')rec.stop();await stopped;
+ stream.getTracks().forEach(t=>t.stop());URL.revokeObjectURL(url);
+ const ext=mime.includes('mp4')?'mp4':'webm';return {name:`cs2-clip-${index+1}.${ext}`,blob:new Blob(chunks,{type:ext==='mp4'?'video/mp4':'video/webm'})};
+}
+function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$('export').onclick=async()=>{
+ if(exporting)return;if(!files.length)return say('Add at least one video first.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return say('This browser does not support video export. Use an up-to-date Chrome or Edge.');
+ exporting=true;$('export').disabled=true;$('vf').disabled=true;$('downloads').replaceChildren();$('bar').style.width='0%';
+ let completed=0,errors=0;
+ try{
+  for(let i=0;i<files.length;i+=AT_ONCE){
+   const batch=files.slice(i,i+AT_ONCE);
+   await Promise.all(batch.map(async(file,k)=>{
+    try{
+     say(`Exporting ${i+k+1} of ${files.length}: ${file.name}`);
+     const result=await exportClip(file,i+k);const btn=document.createElement('button');btn.textContent='Save '+result.name;btn.onclick=()=>saveBlob(result.blob,result.name);$('downloads').append(btn);completed++;
+    }catch(err){errors++;const p=document.createElement('p');p.className='hint';p.textContent=file.name+': '+err.message;$('downloads').append(p)}
+    $('bar').style.width=((completed+errors)/files.length*100)+'%';
+   }));
+  }
+  say(`Finished: ${completed} exported, ${errors} failed. Use each Save button to download.`);
+ }finally{exporting=false;$('export').disabled=false;$('vf').disabled=false}
+};
+drawPreview();
+</script>
+</body></html>
